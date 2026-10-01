@@ -1,0 +1,42 @@
+services:
+  ecommerce-platform:
+    container_name: ecommerce-platform
+    build:
+      dockerfile: .
+    ports:
+      - "9880:9880"
+    volumes:
+      - ecommerce-source
+    networks:
+      - ecommerce-network
+    depends_on:
+      - sql-server
+      - redis
+  sql-server:
+    container_name: sql-serer
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    ports:
+      - "1433:1433"
+    user: root
+    volumes:
+      - ecommerce-database:/val/opt/mssql/data
+    networks:
+      - ecommerce-network
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=DucQuyet29
+  redis:
+    container_name: redis
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    networks:
+      - ecommerce-network
+    volumes:
+      - ecommerce-cache:/data
+volumes:
+  ecommerce-source:
+  ecommerce-database:
+  ecommerce-cache:
+networks:
+  ecommerce-network:

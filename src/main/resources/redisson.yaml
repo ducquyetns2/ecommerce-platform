@@ -1,0 +1,15 @@
+singleServerConfig:
+  address: "redis://127.0.0.1:6379"
+
+  connectionMinimumIdleSize: 10
+  connectionPoolSize: 64
+
+  connectTimeout: 30000
+  timeout: 3000
+
+threads: 16
+nettyThreads: 32
+
+lockWatchdogTimeout: 30000
+
+codec: !<org.redisson.codec.JsonJacksonCodec> {}

@@ -1,0 +1,21 @@
+server:
+  port: 9880
+  servlet:
+    context-path: /api/v1
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost:1433;databaseName=ecommerce_platform;encrypt=true;trustServerCertificate=true;
+    username: sa
+    password: DucQuyet29
+  jpa:
+    show-sql: true
+client:
+  host: http://localhost:9881
+jwt:
+  secret-key: DVCjtITf0N7KzHiOWLa7H7hUOeCgeCUrL0qVwgfmkBV
+  issuer: my-app
+  access-token-expiration: 30 #30 minutes
+opaque:
+  refresh-token-expiration: 4 # 4days
+  additional-validity-days: 2 #2 days
+  otp-expiration: 5 #minutes

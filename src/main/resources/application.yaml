@@ -1,0 +1,38 @@
+server:
+  port: ${SEVER_PORT}
+  servlet:
+    context-path: api/v1
+spring:
+  redis:
+    redisson:
+      file: classpath:redisson.yaml
+  messages:
+    basename:
+      - messages
+  cache:
+    type: REDIS
+  profiles:
+    active:
+      - dev
+  application:
+    name: ecommerce-platform
+  datasource:
+    url: jdbc:sqlserver://${DATABASE_URL};databaseName=${DATABASE_NAME};encrypt=true;trustServerCertificate=true
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: create-drop
+client:
+  host: ${CLIENT_HOST}
+jwt:
+  secret-key: ${JWT_SECRET_KEY:DVCjtITf0N7KzHiOWLa7H7hUOeCgeCUrL0qVwgfmkBV}
+  issuer: my-app
+  access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
+opaque:
+  refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+  additional-validity-days: ${JWT_ADDITIONAL_VALIDITY_MILLIS}
+  otp-expiration: ${OTP_EXPIRATION}
