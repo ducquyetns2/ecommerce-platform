@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 @Entity
 @Getter
 @AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class Role extends AuditableEntity {
     @Enumerated(EnumType.STRING)

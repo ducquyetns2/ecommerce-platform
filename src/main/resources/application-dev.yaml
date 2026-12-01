@@ -3,19 +3,43 @@ server:
   servlet:
     context-path: /api/v1
 spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mail:
+    host: localhost
+    port: 1025
+  kafka:
+    bootstrap-servers: localhost:29092
+    consumer:
+      group-id: notification-service
   datasource:
-    url: jdbc:sqlserver://localhost:1433;databaseName=ecommerce_platform;encrypt=true;trustServerCertificate=true;
-    username: sa
-    password: DucQuyet29
-  jpa:
-    show-sql: true
+    url: jdbc:postgresql://localhost:5432/ecommerce_db
+    username: app_user
+    password: app_password
+app:
+  events:
+    topic: ecommerce.events.v1
+    dead-letter-topic: ecommerce.events.v1.dlt
+    partitions: 3
+    replication-factor: 1
+  outbox:
+    enabled: true
+  notifications:
+    from: ecommerce-platform@example.com
+    sender-name: Ecommerce Platform
 client:
   host: http://localhost:9881
 jwt:
-  secret-key: DVCjtITf0N7KzHiOWLa7H7hUOeCgeCUrL0qVwgfmkBV
+  secret-key: cZV4uG5xfCIJoOOjsrqXFSogzntMoiVl0eXB9MpmKKl
   issuer: my-app
   access-token-expiration: 30 #30 minutes
 opaque:
   refresh-token-expiration: 4 # 4days
   additional-validity-days: 2 #2 days
   otp-expiration: 5 #minutes
+file:
+  upload:
+    storage:
+      location: ./upload

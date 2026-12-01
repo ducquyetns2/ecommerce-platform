@@ -16,38 +16,38 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(path = "auth/me/email")
+@RequestMapping(path = "/auth/me/email")
 @RequiredArgsConstructor
 public class ChangeEmailController {
     private final ChangeEmailService changeEmailService;
 
-    @PostMapping("change")
+    @PostMapping("/change")
     ResponseEntity<ChallengeCodeResponse> change(@Valid @RequestBody ChangeEmailRequest request,
                                                  @AuthenticationPrincipal UserPrincipal userPrincipal) {
         var response = changeEmailService.change(request, userPrincipal.getUserId());
         return ResponseEntity.accepted().body(response);
     }
 
-    @PostMapping("confirm/current-email")
+    @PostMapping("/confirm/current-email")
     ResponseEntity<ChallengeCodeResponse> confirmCurrentEmail(@Valid @RequestBody VerifyCodeRequest request) {
         changeEmailService.confirmCurrentEmail(request);
         return ResponseEntity.accepted().build();
     }
 
-    @PostMapping("confirm/current-email/resend-otp")
+    @PostMapping("/confirm/current-email/resend-otp")
     ResponseEntity<Void> resendOtpWithCurrentEmail(@Valid @RequestBody ResendCodeRequest request,
                                                    @AuthenticationPrincipal UserPrincipal userPrincipal) {
         changeEmailService.resendOtpWithCurrentEmail(request, userPrincipal.getUserId());
         return ResponseEntity.accepted().build();
     }
 
-    @PostMapping("confirm/new-email")
+    @PostMapping("/confirm/new-email")
     ResponseEntity<ChallengeCodeResponse> confirmNewEmail(@Valid @RequestBody VerifyCodeRequest request) {
         changeEmailService.confirmNewEmail(request);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("confirm/new-email/resend-otp")
+    @PostMapping("/confirm/new-email/resend-otp")
     ResponseEntity<ChallengeCodeResponse> resendOtpWithNewEmail(@Valid @RequestBody ResendCodeRequest request,
                                                                 @AuthenticationPrincipal UserPrincipal userPrincipal) {
         changeEmailService.resendOtpWithNewEmail(request, userPrincipal.getUserId());

@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "auth/verification/email")
+@RequestMapping(path = "/auth/verify-email")
 @RequiredArgsConstructor
 public class VerificationEmailController {
     private final VerificationEmailService verificationService;
@@ -20,7 +20,7 @@ public class VerificationEmailController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("resend-otp")
+    @PostMapping("/resend-otp")
     public ResponseEntity<Void> resendOtp(@Valid @RequestBody ResendCodeRequest request) {
         verificationService.resendOtp(request);
         return ResponseEntity.accepted().build();

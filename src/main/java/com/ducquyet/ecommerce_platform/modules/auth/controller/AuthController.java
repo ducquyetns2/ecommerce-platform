@@ -18,27 +18,27 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "auth")
+@RequestMapping(path = "/auth")
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
     private final RefreshTokenCookieService refreshTokenCookieService;
     private static final String REFRESH_TOKEN = "refresh_token";
 
-    @PostMapping("login")
+    @PostMapping("/login")
     ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request, HttpServletResponse response) {
         TokenPair tokenPair = authService.login(loginRequest);
         refreshTokenCookieService.addRefreshTokenCookie(tokenPair.refreshToken(), request, response);
         return ResponseEntity.ok(new LoginResponse(tokenPair.accessToken()));
     }
 
-    @PostMapping("register")
+    @PostMapping("/register")
     ResponseEntity<ChallengeCodeResponse> register(@Valid @RequestBody RegisterUserRequest registeredRequest) {
         var challengeCodeResponse=authService.register(registeredRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(challengeCodeResponse);
     }
 
-    @PostMapping("refresh")
+    @PostMapping("/refresh")
     ResponseEntity<LoginResponse> refresh(
             @CookieValue(name = REFRESH_TOKEN, required = false)
             String refreshToken,
@@ -49,22 +49,26 @@ public class AuthController {
         return ResponseEntity.ok(new LoginResponse(tokenPair.accessToken()));
     }
 
-    @PostMapping("logout")
+    @PostMapping("/logout")
     ResponseEntity<Void> logout(
             @AuthenticationPrincipal UserPrincipal principal,
             @CookieValue(name = REFRESH_TOKEN, required = false) String refreshToken,
             HttpServletRequest request, HttpServletResponse response
     ) {
-        authService.Logout(principal.getUserId(), refreshToken);
+        String userId = principal != null ? principal.getUserId() : null;
+        authService.Logout(userId, refreshToken);
         refreshTokenCookieService.deleteRefreshToken(request, response);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("logout-all")
+    @PostMapping("/logout-all")
     ResponseEntity<Void> logoutAll(
             @AuthenticationPrincipal UserPrincipal principal,
             HttpServletRequest request, HttpServletResponse response
     ) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         authService.LogoutAll(principal.getUserId());
         refreshTokenCookieService.deleteRefreshToken(request, response);
         return ResponseEntity.noContent().build();

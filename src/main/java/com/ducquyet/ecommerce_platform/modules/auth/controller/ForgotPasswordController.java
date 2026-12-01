@@ -16,30 +16,30 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("auth/forgot-password")
+@RequestMapping("/auth/forgot-password")
 @RequiredArgsConstructor
 public class ForgotPasswordController {
     private final ForgotPasswordService forgotPasswordService;
 
-    @PostMapping("request")
+    @PostMapping("/request")
     public ResponseEntity<ChallengeCodeResponse> request(@Valid @RequestBody ForgotPasswordRequest request) {
         var challengeCodeResponse = forgotPasswordService.request(request);
         return ResponseEntity.accepted().body(challengeCodeResponse);
     }
 
-    @PostMapping("confirm")
+    @PostMapping("/confirm")
     public ResponseEntity<ResetPasswordToken> confirm(@Valid @RequestBody VerifyCodeRequest request) {
         var resetPasswordToken = forgotPasswordService.confirm(request);
         return ResponseEntity.accepted().body(resetPasswordToken);
     }
 
-    @PostMapping("reset")
+    @PostMapping("/reset")
     public ResponseEntity<Void> reset(@Valid @RequestBody ResetPasswordRequest request) {
         forgotPasswordService.resetPassword(request);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("request/resend-otp")
+    @PostMapping("/request/resend-otp")
     public ResponseEntity<Void> resendOtp(@Valid @RequestBody ResendCodeRequest request) {
         forgotPasswordService.resendOtp(request);
         return ResponseEntity.accepted().build();

@@ -15,8 +15,13 @@ import java.util.Set;
 @Getter
 @Setter
 @Builder
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserCredential extends AuditableEntity {
+    protected UserCredential() {
+
+    }
+
     @Column(nullable = false, unique = true, updatable = false)
     String userId;
     @Column(unique = true, nullable = false)

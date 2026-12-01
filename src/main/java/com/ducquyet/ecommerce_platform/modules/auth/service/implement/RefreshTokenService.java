@@ -24,7 +24,7 @@ public class RefreshTokenService {
     public String create(String userId) {
         String refreshToken = tokenGenerator.generateSecureToken();
         var expiration = Instant.now().plus(
-                opaqueProperties.getRefreshTokenExpiration(), ChronoUnit.DAYS
+                opaqueProperties.refreshTokenExpiration(), ChronoUnit.DAYS
         );
         var refreshEntity = RefreshToken.builder()
                 .tokenHash(digestService.hash(refreshToken))
@@ -50,7 +50,7 @@ public class RefreshTokenService {
         refreshToken.revoke();
         return this.create(refreshToken.getUserId());
     }
-
+    @Transactional
     public void revokeToken(String rawToken, String userId) {
         var refreshToken= getValidToken(rawToken);
         refreshToken.revoke();

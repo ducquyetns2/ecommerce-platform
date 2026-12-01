@@ -5,9 +5,7 @@ import com.ducquyet.ecommerce_platform.modules.auth.enumeration.OtpPurpose;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
@@ -15,8 +13,13 @@ import java.time.Instant;
 @Entity
 @Getter
 @Builder
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class OtpCode extends AuditableEntity {
+    protected OtpCode() {
+
+    }
+
     @Column(nullable = false)
     String challengeId;
     @Column(nullable = false)

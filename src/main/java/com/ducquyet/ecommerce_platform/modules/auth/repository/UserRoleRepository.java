@@ -10,9 +10,9 @@ import java.util.Set;
 @Repository
 public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
     @Query("""
-            SELECT r.type FROM UserRole ur
+            SELECT CAST(r.type AS string) FROM UserRole ur
             JOIN ur.role r
-            WHERE ur.userId = : userId
+            WHERE ur.userId = :userId
             """)
     Set<String> findRoleNamesByUserId(String userId);
 }

@@ -14,7 +14,12 @@ import java.time.Instant;
 @Getter
 @Setter
 @Builder
+@lombok.AllArgsConstructor(access = lombok.AccessLevel.PACKAGE)
 public class ChangePasswordInfo extends AuditableEntity {
+    protected ChangePasswordInfo() {
+
+    }
+
     @Column(nullable = false)
     String userId;
     @Column(nullable = false,unique = true)

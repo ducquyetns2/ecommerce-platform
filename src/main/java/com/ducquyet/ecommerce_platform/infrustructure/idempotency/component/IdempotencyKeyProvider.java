@@ -13,7 +13,7 @@ public class IdempotencyKeyProvider {
             throw new IllegalStateException("No HTTP request context");
         }
         HttpServletRequest request = attributes.getRequest();
-        String key=request.getHeader(getRequiredKey());
+        String key=request.getHeader("idempotency-key");
         if(key == null || key.isBlank()){
             throw new IllegalArgumentException("Missing idempotency key in request header");
         }

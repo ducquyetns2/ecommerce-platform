@@ -19,8 +19,13 @@ import lombok.experimental.FieldDefaults;
 )
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder
+@lombok.AllArgsConstructor(access = lombok.AccessLevel.PACKAGE)
 @Getter
 public class UserIdentity extends AuditableEntity {
+    protected UserIdentity() {
+
+    }
+
     @Enumerated(EnumType.STRING)
     AuthProvider provider;
     @Column(nullable = false)

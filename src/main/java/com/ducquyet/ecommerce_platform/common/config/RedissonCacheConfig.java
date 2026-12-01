@@ -1,18 +1,15 @@
 package com.ducquyet.ecommerce_platform.common.config;
 
-import org.redisson.Redisson;
-import org.redisson.api.RedissonClient;
-import org.redisson.config.Config;
-import org.redisson.spring.cache.RedissonSpringCacheManager;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.redisson.spring.cache.CacheConfig;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
+import org.springframework.data.redis.cache.RedisCacheConfiguration;
+import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.serializer.RedisSerializationContext;
+import org.springframework.data.redis.serializer.RedisSerializer;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,24 +18,24 @@ import java.util.Map;
 @Configuration
 public class RedissonCacheConfig {
     @Bean
-    CacheManager cacheManager(RedissonClient redissonClient) {
-        Map<String, CacheConfig> config = new HashMap<>();
-        config.put("auth", new CacheConfig(
-                Duration.ofMinutes(10).toMillis(),
-                Duration.ofMinutes(5).toMillis()
-        ));
-        config.put("users", new CacheConfig(
-                Duration.ofMinutes(10).toMillis(),
-                Duration.ofMinutes(5).toMillis()
-        ));
-        config.put("orders", new CacheConfig(
-                Duration.ofMinutes(15).toMillis(),
-                Duration.ofMinutes(10).toMillis()
-        ));
-        config.put("products", new CacheConfig(
-                Duration.ofMinutes(30).toMillis(),
-                Duration.ofMinutes(10).toMillis()
-        ));
-        return new RedissonSpringCacheManager(redissonClient, config);
+    public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(Duration.ofMinutes(10))
+                .disableCachingNullValues()
+                .serializeValuesWith(
+                        RedisSerializationContext.SerializationPair.fromSerializer(RedisSerializer.json())
+                );
+
+        Map<String, RedisCacheConfiguration> cacheConfigs = new HashMap<>();
+        cacheConfigs.put("auth", defaultConfig.entryTtl(Duration.ofMinutes(10)));
+        cacheConfigs.put("users", defaultConfig.entryTtl(Duration.ofMinutes(10)));
+        cacheConfigs.put("roles", defaultConfig.entryTtl(Duration.ofMinutes(10)));
+        cacheConfigs.put("orders", defaultConfig.entryTtl(Duration.ofMinutes(15)));
+        cacheConfigs.put("products", defaultConfig.entryTtl(Duration.ofMinutes(30)));
+
+        return RedisCacheManager.builder(connectionFactory)
+                .cacheDefaults(defaultConfig)
+                .withInitialCacheConfigurations(cacheConfigs)
+                .build();
     }
 }

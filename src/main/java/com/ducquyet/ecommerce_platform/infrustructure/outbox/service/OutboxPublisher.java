@@ -1,28 +1,30 @@
 package com.ducquyet.ecommerce_platform.infrustructure.outbox.service;
 
 import com.ducquyet.ecommerce_platform.infrustructure.outbox.entity.OutboxEvent;
-import com.ducquyet.ecommerce_platform.infrustructure.outbox.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+@Service
 @RequiredArgsConstructor
 public class OutboxPublisher {
-    private final OutboxEventRepository outboxEventRepository;
-    private final ApplicationEventPublisher publisher;
 
-    @Scheduled(fixedDelay = 1000)
-    public void publish() {
-        Pageable pageable = PageRequest.of(0, 20);
-        List<OutboxEvent> events=outboxEventRepository.
-                findPendingEvents(pageable);
-        for(OutboxEvent event:events){
-            publisher.publishEvent(event);
+    private final KafkaTemplate<String, String> kafkaTemplate;
+
+    public void publish(OutboxEvent event) {
+        try {
+            kafkaTemplate.send(
+                    event.getTopic(),
+                    event.getAggregateId(),
+                    event.getPayload()
+            ).get(10, TimeUnit.SECONDS);
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Cannot publish event: " + event.getEventId(), e
+            );
         }
     }
 }

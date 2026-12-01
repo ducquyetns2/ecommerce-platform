@@ -3,6 +3,7 @@ package com.ducquyet.ecommerce_platform.common.error;
 import com.ducquyet.ecommerce_platform.common.error.exceptions.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.support.DefaultMessageSourceResolvable;

@@ -29,9 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
-    private final JwtProperties jwtProperties;
-    private final RoleMapper roleMapper;
-    private static final List<String> EXCLUDED_PREFIX = List.of("/public/**", "/auth/**");
+    private static final List<String> EXCLUDED_PREFIX = List.of("/public/");
     private final AuthenticationEntryPoint authenticationEntryPoint;
 
     @Override

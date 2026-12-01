@@ -17,7 +17,7 @@ public class RefreshTokenCookieService {
     private static final String REFRESH_TOKEN = "refresh_token";
 
     public void addRefreshTokenCookie(String refreshToken, HttpServletRequest request, HttpServletResponse response) {
-        var expiration = Duration.ofDays(opaqueProperties.getRefreshTokenExpiration());
+        var expiration = Duration.ofDays(opaqueProperties.refreshTokenExpiration());
         var refreshCookie = ResponseCookie.from(REFRESH_TOKEN, refreshToken)
                 .httpOnly(true)
                 .sameSite("Lax")

@@ -3,6 +3,7 @@ package com.ducquyet.ecommerce_platform.modules.auth.repository;
 import com.ducquyet.ecommerce_platform.modules.auth.entity.OtpCode;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.OtpPurpose;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -24,5 +25,6 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, Long> {
                 WHERE o.challengeId = :challengeId
                 AND o.purpose =:purpose
             """)
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     void revokeAllCode(String challengeId, OtpPurpose purpose);
 }

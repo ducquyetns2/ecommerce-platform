@@ -3,9 +3,7 @@ package com.ducquyet.ecommerce_platform.modules.user.entity;
 import com.ducquyet.ecommerce_platform.common.persistence.AuditableEntity;
 import com.ducquyet.ecommerce_platform.modules.user.enumeration.Gender;
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDate;
 
@@ -14,6 +12,8 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class UserProfile extends AuditableEntity {
     @Column(unique=true, nullable=false)
     String userId;

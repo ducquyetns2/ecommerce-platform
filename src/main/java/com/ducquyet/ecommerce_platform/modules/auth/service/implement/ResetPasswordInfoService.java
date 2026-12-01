@@ -31,8 +31,8 @@ public class ResetPasswordInfoService {
         return token;
     }
 
-    public ResetPasswordInfo getValidToken(String challengeId, String token) {
-        var resetPasswordInfo = repository.findByChallengeIdAndTokenHash(challengeId, token)
+    public ResetPasswordInfo getValidToken(String challengeId, String rawToken) {
+        var resetPasswordInfo = repository.findByChallengeIdAndTokenHash(challengeId, digestService.hash(rawToken))
                 .orElseThrow(() -> new IllegalArgumentException("Reset password request do not match with request"
                         + " or reset password token invalid"));
         validate(resetPasswordInfo);

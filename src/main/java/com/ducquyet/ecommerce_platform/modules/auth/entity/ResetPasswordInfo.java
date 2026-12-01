@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
@@ -14,7 +15,12 @@ import java.time.Instant;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder
+@lombok.AllArgsConstructor(access = lombok.AccessLevel.PACKAGE)
 public class ResetPasswordInfo extends AuditableEntity {
+    public ResetPasswordInfo() {
+
+    }
+
     @Column(nullable = false, unique = true)
     String challengeId;
     @Column(nullable = false)
@@ -27,6 +33,7 @@ public class ResetPasswordInfo extends AuditableEntity {
     public void markCompleted() {
         this.completed = true;
     }
+
     public boolean isExpired() {
         return expiresAt.isBefore(Instant.now());
     }

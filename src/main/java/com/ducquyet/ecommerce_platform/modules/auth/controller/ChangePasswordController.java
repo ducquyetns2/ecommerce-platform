@@ -16,25 +16,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(path = "auth/me/password")
+@RequestMapping(path = "/auth/me/password")
 @RequiredArgsConstructor
 public class ChangePasswordController {
     private final ChangePasswordService changePasswordService;
 
-    @PostMapping("change")
+    @PostMapping("/change")
     ResponseEntity<ChallengeCodeResponse> change(@Valid @RequestBody ChangePasswordRequest request,
                                                  @AuthenticationPrincipal UserPrincipal userPrincipal) {
         var challengeCodeResponse = changePasswordService.change(request, userPrincipal.getUserId());
         return ResponseEntity.accepted().body(challengeCodeResponse);
     }
 
-    @PostMapping("confirm")
+    @PostMapping("/confirm")
     ResponseEntity<ChallengeCodeResponse> confirm(@Valid @RequestBody VerifyCodeRequest verifyRequest) {
         changePasswordService.confirm(verifyRequest);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("change/resend-otp")
+    @PostMapping("/change/resend-otp")
     ResponseEntity<ChallengeCodeResponse> resendOtp(@Valid @RequestBody ResendCodeRequest resendCodeRequest,
                                                     @AuthenticationPrincipal UserPrincipal userPrincipal) {
         changePasswordService.resendOtp(resendCodeRequest, userPrincipal.getUserId());

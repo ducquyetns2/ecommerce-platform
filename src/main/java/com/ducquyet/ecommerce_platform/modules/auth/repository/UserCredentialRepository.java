@@ -2,7 +2,9 @@ package com.ducquyet.ecommerce_platform.modules.auth.repository;
 
 import com.ducquyet.ecommerce_platform.modules.auth.entity.UserCredential;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.UserStatus;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -16,10 +18,12 @@ public interface UserCredentialRepository extends JpaRepository<UserCredential, 
 
     Optional<UserCredential> findByUserId(String userId);
 
+    @Transactional
+    @Modifying
     @Query("""
                 UPDATE UserCredential u
                 SET u.status = :status
-                WHERE u.userId = : userId
+                WHERE u.userId = :userId
             """)
     void updateStatus(String userId, UserStatus status);
 

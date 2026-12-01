@@ -3,9 +3,7 @@ package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 import com.ducquyet.ecommerce_platform.modules.auth.entity.ChangeEmailInfo;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.ChangeEmailStatus;
 import com.ducquyet.ecommerce_platform.modules.auth.repository.ChangeEmailInfoRepository;
-import com.ducquyet.ecommerce_platform.modules.user.dto.request.ChangeEmailRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;

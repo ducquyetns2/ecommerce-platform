@@ -25,7 +25,7 @@ public class JwtServiceImpl implements JwtService {
     @Override
     public String generateToken(String subject, Set<String> roles) {
         var expiration = Date.from(
-                Instant.now().plus(jwtProperties.getAccessTokenExpiration(), ChronoUnit.HOURS)
+                Instant.now().plus(jwtProperties.getAccessTokenExpiration(), ChronoUnit.MINUTES)
         );
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())

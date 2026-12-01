@@ -1,42 +1,72 @@
 services:
-  ecommerce-platform:
-    container_name: ecommerce-platform
-    build:
-      dockerfile: .
-    ports:
-      - "9880:9880"
-    volumes:
-      - ecommerce-source
-    networks:
-      - ecommerce-network
-    depends_on:
-      - sql-server
-      - redis
-  sql-server:
-    container_name: sql-serer
-    image: mcr.microsoft.com/mssql/server:2025-latest
-    ports:
-      - "1433:1433"
-    user: root
-    volumes:
-      - ecommerce-database:/val/opt/mssql/data
-    networks:
-      - ecommerce-network
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres-server
+    restart: unless-stopped
     environment:
-      - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=DucQuyet29
+      POSTGRES_DB: ecommerce_db
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "5432:5432"
+    volumes:
+      - ecommerce_db:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U app_user -d app_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   redis:
-    container_name: redis
+    container_name: redis-server
     image: redis:latest
     ports:
       - "6379:6379"
     networks:
-      - ecommerce-network
+      - ecommerce_network
     volumes:
-      - ecommerce-cache:/data
+      - ecommerce_cache:/data
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: kafka-server
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    volumes:
+      - ecommerce_kafka:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - ecommerce_network
+  mail:
+    image: maildev/maildev
+    container_name: mail-server
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+    networks:
+      - ecommerce_network
 volumes:
-  ecommerce-source:
-  ecommerce-database:
-  ecommerce-cache:
+  ecommerce_db:
+  ecommerce_cache:
+  ecommerce_kafka:
 networks:
-  ecommerce-network:
+  ecommerce_network:

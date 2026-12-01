@@ -9,6 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 @Getter
 public class UserRole extends AuditableEntity {
+    protected UserRole() {
+
+    }
     private String userId;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)

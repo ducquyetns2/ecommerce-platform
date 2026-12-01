@@ -3,6 +3,7 @@ package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 import com.ducquyet.ecommerce_platform.common.error.exceptions.UserNotFoundException;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.RegisterUserRequest;
 import com.ducquyet.ecommerce_platform.modules.auth.entity.UserCredential;
+import com.ducquyet.ecommerce_platform.modules.auth.enumeration.UserStatus;
 import com.ducquyet.ecommerce_platform.modules.auth.error.exceptions.EmailAlreadyExistException;
 import com.ducquyet.ecommerce_platform.modules.auth.repository.UserCredentialRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class UserCredentialService {
                 .userId(userId)
                 .email(email)
                 .password(passwordEncoder.encode(request.password()))
+                .status(UserStatus.PENDING)
                 .build();
         userCredentialRepository.save(user);
     }

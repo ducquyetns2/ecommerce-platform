@@ -1,6 +1,7 @@
 package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 
 import com.ducquyet.ecommerce_platform.event_contract.auth.EmailVerificationRequestedEvent;
+import com.ducquyet.ecommerce_platform.infrustructure.outbox.service.OutboxWriter;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.LoginRequest;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.RegisterUserRequest;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.response.ChallengeCodeResponse;
@@ -12,7 +13,6 @@ import com.ducquyet.ecommerce_platform.modules.auth.model.TokenPair;
 import com.ducquyet.ecommerce_platform.modules.auth.model.UserPrincipal;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,7 +30,7 @@ public class AuthService {
     private final RoleService roleService;
     private final RefreshTokenService refreshTokenService;
     private final OtpCodeService otpCodeService;
-    private final ApplicationEventPublisher publisher;
+    private final OutboxWriter outboxWriter;
 
     @Transactional
     public TokenPair login(LoginRequest loginRequest) {
@@ -53,7 +53,10 @@ public class AuthService {
         // assign role
         roleService.assignRole(userId, RoleType.USER);
         String code = otpCodeService.create(challengeId, userId, OtpPurpose.VERIFY_EMAIL);
-        publisher.publishEvent(new EmailVerificationRequestedEvent(userId,email,code));
+        // Save outbox event
+        String eventId= UUID.randomUUID().toString();
+        outboxWriter.save(eventId,"AUTH", userId, "auth.email_verification_requested",
+                new EmailVerificationRequestedEvent(eventId,userId, email, code));
         return new ChallengeCodeResponse(challengeId);
     }
 
@@ -69,7 +72,8 @@ public class AuthService {
         return new TokenPair(newAccessToken, newRefreshToken);
     }
 
-    public void Logout(String refreshToken, String userId) {
+    @Transactional
+    public void Logout(String userId, String refreshToken) {
         if (refreshToken != null && !refreshToken.isBlank()) {
             refreshTokenService.revokeToken(refreshToken, userId);
         }
