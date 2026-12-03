@@ -1,5 +1,6 @@
 package com.ducquyet.ecommerce_platform.infrustructure.outbox.entity;
 
+import com.ducquyet.ecommerce_platform.common.persistence.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -22,8 +23,7 @@ import java.time.Instant;
                         columnNames = {"event_id", "consumer_name"}
                 )
         })
-public class ProcessedEvent {
-    @Id
+public class ProcessedEvent extends BaseEntity {
     private String eventId;
     private String consumerName;
     @CreatedDate

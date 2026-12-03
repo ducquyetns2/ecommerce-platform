@@ -9,13 +9,14 @@ import lombok.experimental.FieldDefaults;
 import java.time.Instant;
 
 @Entity
+@Table(name="change_email_challenges")
 @Getter
 @Setter
 @Builder
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class ChangeEmailInfo extends AuditableEntity {
-    protected ChangeEmailInfo() {
+public class ChangeEmailChallenge extends AuditableEntity {
+    protected ChangeEmailChallenge() {
 
     }
     @Column(nullable = false)
@@ -28,8 +29,18 @@ public class ChangeEmailInfo extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     ChangeEmailStatus status;
     Instant expiresAt;
+    @Embedded
+    ResendWindow resendWindow;
 
     public boolean isExpired() {
-        return Instant.now().isAfter(expiresAt);
+        return expiresAt == null || Instant.now().isAfter(expiresAt);
+    }
+
+    public boolean canResend(Instant now, long cooldownSeconds, long windowSeconds, int maxResends) {
+        return !isExpired() && resendWindow.canResend(now, cooldownSeconds, windowSeconds, maxResends);
+    }
+
+    public void recordResend(Instant now, long windowSeconds) {
+        resendWindow.recordResend(now, windowSeconds);
     }
 }

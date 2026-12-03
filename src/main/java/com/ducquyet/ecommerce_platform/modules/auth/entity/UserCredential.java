@@ -30,8 +30,19 @@ public class UserCredential extends AuditableEntity {
     String password;
     @Enumerated(EnumType.STRING)
     UserStatus status;
+    @Builder.Default
+    @Column(name = "auth_version", nullable = false)
+    long authVersion = 0L;
 
     public void activate() {
         this.status = UserStatus.ACTIVE;
+    }
+
+    public boolean isActive() {
+        return this.status == UserStatus.ACTIVE;
+    }
+
+    public void invalidateAccessTokens() {
+        this.authVersion++;
     }
 }

@@ -2,8 +2,7 @@ package com.ducquyet.ecommerce_platform.modules.auth.filter;
 
 import com.ducquyet.ecommerce_platform.modules.auth.error.exceptions.TokenNotValidException;
 import com.ducquyet.ecommerce_platform.modules.auth.jwt.JwtService;
-import com.ducquyet.ecommerce_platform.modules.auth.jwt.config.JwtProperties;
-import com.ducquyet.ecommerce_platform.modules.auth.mapper.RoleMapper;
+import com.ducquyet.ecommerce_platform.modules.auth.service.implement.UserCredentialService;
 import com.ducquyet.ecommerce_platform.modules.auth.model.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -11,6 +10,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpHeaders;
@@ -29,12 +29,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
-    private static final List<String> EXCLUDED_PREFIX = List.of("/public/");
+    private final UserCredentialService userCredentialService;
+    private static final List<String> EXCLUDED_PREFIX = List.of("/public","/auth/login",
+            "/auth/register","/auth/refresh","/auth/logout","/auth/forgot-password","auth/verify-email");
     private final AuthenticationEntryPoint authenticationEntryPoint;
 
     @Override
-    @NullMarked
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request,@NonNull HttpServletResponse response,@NonNull FilterChain filterChain) throws ServletException, IOException {
         if (isExcludedPrefix(request)) {
             filterChain.doFilter(request, response);
             return;
@@ -44,9 +45,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtService.extractClaims(jwt);
                 String userId = claims.getSubject();
+
+                var authState = userCredentialService.getAuthenticationState(userId).orElse(null);
+                Long tokenAuthVersion = claims.get("auth_version", Long.class);
+                if (authState == null || !authState.isActive()
+                        || tokenAuthVersion == null || tokenAuthVersion != authState.authVersion()) {
+                    SecurityContextHolder.clearContext();
+                    authenticationEntryPoint.commence(request, response, new BadCredentialsException("Invalid authentication token"));
+                    return;
+                }
                 var userPrincipal = UserPrincipal.builder()
                         .userId(userId)
                         .roles(jwtService.extractRoles(claims))
+                        .authVersion(authState.authVersion())
                         .build();
                 var authentication = new UsernamePasswordAuthenticationToken(
                         userPrincipal, null, userPrincipal.getAuthorities());

@@ -3,21 +3,22 @@ package com.ducquyet.ecommerce_platform.modules.auth.entity;
 import com.ducquyet.ecommerce_platform.common.persistence.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
 
 @Entity
+@Table(name = "reset_password_challenges")
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder
 @lombok.AllArgsConstructor(access = lombok.AccessLevel.PACKAGE)
-public class ResetPasswordInfo extends AuditableEntity {
-    public ResetPasswordInfo() {
+public class ResetPasswordChallenge extends AuditableEntity {
+    public ResetPasswordChallenge() {
 
     }
 
@@ -29,12 +30,17 @@ public class ResetPasswordInfo extends AuditableEntity {
     String tokenHash;
     Instant expiresAt;
     boolean completed;
+    boolean revoked;
 
     public void markCompleted() {
         this.completed = true;
     }
 
+    public void revoke() {
+        this.revoked = true;
+    }
+
     public boolean isExpired() {
-        return expiresAt.isBefore(Instant.now());
+        return expiresAt == null || expiresAt.isBefore(Instant.now());
     }
 }

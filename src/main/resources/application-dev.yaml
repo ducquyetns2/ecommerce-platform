@@ -35,10 +35,17 @@ jwt:
   secret-key: cZV4uG5xfCIJoOOjsrqXFSogzntMoiVl0eXB9MpmKKl
   issuer: my-app
   access-token-expiration: 30 #30 minutes
-opaque:
   refresh-token-expiration: 4 # 4days
   additional-validity-days: 2 #2 days
-  otp-expiration: 5 #minutes
+opaque:
+  otp-expiration-minutes: 5 #minutes
+  challenge-ttl-hours: 24
+  resend-cooldown-seconds: 60
+  resend-window-seconds: 3600
+  max-resends: 5
+  max-otp-attempts: 5
+  credential-challenge-ttl-minutes: 15
+  reset-token-ttl-minutes: 15
 file:
   upload:
     storage:

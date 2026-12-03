@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, String> {
 
     @Transactional
-    @Modifying
+    @Modifying(flushAutomatically = true)
     @Query(value = """
                 INSERT INTO processed_events(event_id, consumer_name, processed_at)
                 VALUES (:eventId, :consumerName, NOW())
@@ -21,7 +21,7 @@ public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, 
     int markProcessed(String eventId, String consumerName);
 
     @Transactional
-    @Modifying
+    @Modifying(flushAutomatically = true)
     @Query(value = """
              WITH expired AS (
                     SELECT event_id

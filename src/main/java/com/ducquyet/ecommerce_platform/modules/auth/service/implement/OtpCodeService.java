@@ -2,14 +2,14 @@ package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 
 import com.ducquyet.ecommerce_platform.infrustructure.DigestService;
 import com.ducquyet.ecommerce_platform.infrustructure.TokenGenerator;
+import com.ducquyet.ecommerce_platform.modules.auth.config.OpaqueProperties;
 import com.ducquyet.ecommerce_platform.modules.auth.entity.OtpCode;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.OtpPurpose;
 import com.ducquyet.ecommerce_platform.modules.auth.error.exceptions.TokenNotValidException;
 import com.ducquyet.ecommerce_platform.modules.auth.repository.OtpCodeRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -20,12 +20,11 @@ public class OtpCodeService {
     private final OtpCodeRepository otpCodeRepository;
     private final TokenGenerator tokenGenerator;
     private final DigestService digestService;
-    @Value("${opaque.otp-expiration}")
-    private Long OTP_EXPIRATION;
+    private final OpaqueProperties opaqueProperties;
 
     public String create(String challengeId, String userId, OtpPurpose purpose) {
         String code = tokenGenerator.generateOtp();
-        var expiration = Instant.now().plus(OTP_EXPIRATION, ChronoUnit.MINUTES);
+        var expiration = Instant.now().plus(opaqueProperties.otpExpirationMinutes(), ChronoUnit.MINUTES);
         var otpCode = OtpCode.builder()
                 .challengeId(challengeId)
                 .userId(userId)
@@ -37,30 +36,21 @@ public class OtpCodeService {
         return code;
     }
 
-    private void validate(OtpCode otpCode, String code) {
-        if (otpCode.isRevoked()) {
-            throw new IllegalArgumentException(code + " is revoked");
-        }
-        if (otpCode.isUsed()) {
-            throw new IllegalArgumentException(code + " is used");
-        }
-        if (otpCode.getExpiresAt().isBefore(Instant.now())) {
-            throw new IllegalArgumentException(code + " is expired");
+    @Transactional(noRollbackFor = TokenNotValidException.class)
+    public void consumeValidCode(String challengeId, String userId, String code, OtpPurpose purpose) {
+        int updatedRows = otpCodeRepository.consumeValidCode(
+                challengeId,
+                userId,
+                digestService.hash(code),
+                purpose,
+                Instant.now()
+        );
+        if (updatedRows != 1) {
+            throw new TokenNotValidException("Verification code is not valid");
         }
     }
 
-    public OtpCode getValidCode(String challengeId, String code, OtpPurpose purpose) {
-        var optCode = otpCodeRepository.searchOtpCode(challengeId, digestService.hash(code), purpose)
-                .orElseThrow(() -> new TokenNotValidException(code + " is not valid"));
-        validate(optCode, code);
-        return optCode;
-    }
-
-    public OtpCode getFirstCode(String challengeId, OtpPurpose purpose) {
-        return otpCodeRepository.findFirstByChallengeIdAndPurpose(challengeId, purpose)
-                .orElseThrow(() -> new IllegalArgumentException("Request do not match with id: " + challengeId));
-    }
-
+    @Transactional
     public void revokeAll(String challengeId, OtpPurpose purpose) {
         otpCodeRepository.revokeAllCode(challengeId, purpose);
     }

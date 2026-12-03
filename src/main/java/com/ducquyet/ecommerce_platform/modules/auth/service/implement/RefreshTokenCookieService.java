@@ -1,6 +1,6 @@
 package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 
-import com.ducquyet.ecommerce_platform.modules.auth.config.OpaqueProperties;
+import com.ducquyet.ecommerce_platform.modules.auth.config.TokenProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -13,11 +13,11 @@ import java.time.Duration;
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenCookieService {
-    private final OpaqueProperties opaqueProperties;
+    private final TokenProperties tokenProperties;
     private static final String REFRESH_TOKEN = "refresh_token";
 
     public void addRefreshTokenCookie(String refreshToken, HttpServletRequest request, HttpServletResponse response) {
-        var expiration = Duration.ofDays(opaqueProperties.refreshTokenExpiration());
+        var expiration = Duration.ofDays(tokenProperties.refreshTokenExpiration());
         var refreshCookie = ResponseCookie.from(REFRESH_TOKEN, refreshToken)
                 .httpOnly(true)
                 .sameSite("Lax")

@@ -17,7 +17,7 @@ public class ProcessedEventServiceImpl implements ProcessedEventService {
         return inserted > 0;
     }
     @Transactional
-    public void deleteBatch(int batchSize,int retentionDays) {
-        repository.deleteBatch(batchSize, retentionDays);
+    public int deleteBatch(int batchSize,int retentionDays) {
+        return repository.deleteBatch(batchSize, retentionDays);
     }
 }

@@ -4,9 +4,6 @@ import com.ducquyet.ecommerce_platform.modules.auth.entity.UserCredential;
 import com.ducquyet.ecommerce_platform.modules.auth.model.UserPrincipal;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
-import java.util.stream.Collectors;
-
 @Component
 public class UserCredentialMapper {
     public UserPrincipal toUserPrincipal(UserCredential userCredential) {
@@ -14,6 +11,8 @@ public class UserCredentialMapper {
                 .userId(userCredential.getUserId())
                 .email(userCredential.getEmail())
                 .password(userCredential.getPassword())
+                .status(userCredential.getStatus())
+                .authVersion(userCredential.getAuthVersion())
                 .build();
     }
 }

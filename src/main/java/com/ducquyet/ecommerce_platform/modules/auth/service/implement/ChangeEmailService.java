@@ -1,5 +1,6 @@
 package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 
+import com.ducquyet.ecommerce_platform.common.error.exceptions.BusinessException;
 import com.ducquyet.ecommerce_platform.event_contract.auth.EmailChangedEvent;
 import com.ducquyet.ecommerce_platform.event_contract.auth.EmailVerificationRequestedEvent;
 import com.ducquyet.ecommerce_platform.infrustructure.outbox.service.OutboxWriter;
@@ -7,14 +8,16 @@ import com.ducquyet.ecommerce_platform.modules.auth.config.OpaqueProperties;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.ResendCodeRequest;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.VerifyCodeRequest;
 import com.ducquyet.ecommerce_platform.modules.auth.dto.response.ChallengeCodeResponse;
+import com.ducquyet.ecommerce_platform.modules.auth.entity.ResendWindow;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.ChangeEmailStatus;
 import com.ducquyet.ecommerce_platform.modules.auth.enumeration.OtpPurpose;
+import com.ducquyet.ecommerce_platform.modules.auth.enumeration.UserStatus;
+import com.ducquyet.ecommerce_platform.modules.auth.error.AuthErrorCode;
 import com.ducquyet.ecommerce_platform.modules.auth.error.exceptions.EmailAlreadyExistException;
 import com.ducquyet.ecommerce_platform.modules.user.dto.request.ChangeEmailRequest;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -24,32 +27,29 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ChangeEmailService {
     private final UserCredentialService userCredentialService;
-    private final ChangeEmailInfoService changeEmailInfoService;
+    private final ChangeEmailChallengeService changeEmailChallengeService;
     private final OtpCodeService otpCodeService;
     private final OpaqueProperties opaqueProperties;
     private final OutboxWriter outboxWriter;
 
     @Transactional
     public ChallengeCodeResponse change(ChangeEmailRequest request, String userId) {
-        var newEmail = request.newEmail().value();
-        var user = userCredentialService.getUserByUserId(userId);
+        var user = userCredentialService.getUserByUserIdForUpdate(userId);
+        requireActive(user.getStatus());
+        String newEmail = request.newEmail().value();
         validateEmail(user.getEmail(), newEmail);
 
+        changeEmailChallengeService.revokeOpenRequests(userId);
         String challengeId = UUID.randomUUID().toString();
-        String code = otpCodeService.create(challengeId, user.getUserId(), OtpPurpose.CHANGE_EMAIL_CURRENT);
-        changeEmailInfoService.create(challengeId, user.getUserId(), newEmail);
-
-        // Save outbox event
-        String eventId = UUID.randomUUID().toString();
-        outboxWriter.save(eventId, "AUTH", userId, "auth.email_verification_requested",
-                new EmailVerificationRequestedEvent(eventId, userId, user.getEmail(), code));
-
+        String code = otpCodeService.create(challengeId, userId, OtpPurpose.CHANGE_EMAIL_CURRENT);
+        changeEmailChallengeService.create(challengeId, userId, newEmail);
+        publishOtp(userId, user.getEmail(), code);
         return new ChallengeCodeResponse(challengeId);
     }
 
     private void validateEmail(String currentEmail, String newEmail) {
         if (currentEmail.equals(newEmail)) {
-            throw new BadCredentialsException("The new email must not be the same as the current email");
+            throw new IllegalArgumentException("New email must differ from the current email");
         }
         if (userCredentialService.existsByEmail(newEmail)) {
             throw new EmailAlreadyExistException(newEmail);
@@ -57,65 +57,88 @@ public class ChangeEmailService {
     }
 
     @Transactional
-    public void confirmCurrentEmail(VerifyCodeRequest request) {
-        var otpCode = otpCodeService.getValidCode(request.challengeId(), request.code(),
-                OtpPurpose.CHANGE_EMAIL_CURRENT);
-        otpCode.markUsed();
+    public void confirmCurrentEmail(VerifyCodeRequest request, String userId) {
+        var user = userCredentialService.getUserByUserIdForUpdate(userId);
+        requireActive(user.getStatus());
+        var info = changeEmailChallengeService.getValidEmailInfoForUpdate(
+                request.challengeId(), userId, ChangeEmailStatus.PENDING_CURRENT_EMAIL);
+        otpCodeService.consumeValidCode(request.challengeId(), userId, request.code(), OtpPurpose.CHANGE_EMAIL_CURRENT);
+        Instant now = Instant.now();
+        info.setStatus(ChangeEmailStatus.PENDING_NEW_EMAIL);
+        info.setExpiresAt(now.plus(opaqueProperties.credentialChallengeTtlMinutes(), ChronoUnit.MINUTES));
+        info.setResendWindow(ResendWindow.initial(now));
+        otpCodeService.revokeAll(request.challengeId(), OtpPurpose.CHANGE_EMAIL_CURRENT);
 
-        var changePasswordInfo = changeEmailInfoService.getValidEmailInfo(
-                request.challengeId(), otpCode.getUserId(), ChangeEmailStatus.PENDING_CURRENT_EMAIL);
-        changePasswordInfo.setStatus(ChangeEmailStatus.PENDING_NEW_EMAIL);
-        changePasswordInfo.setExpiresAt(Instant.now().plus(opaqueProperties.otpExpiration(), ChronoUnit.MINUTES));
-
-        var newOtpCode = otpCodeService.create(request.challengeId(), changePasswordInfo.getUserId(),
-                OtpPurpose.CHANGE_EMAIL_NEW);
-
-        // Save outbox event
-        String eventId = UUID.randomUUID().toString();
-        outboxWriter.save(eventId, "AUTH", otpCode.getUserId(), "auth.email_verification_requested",
-                new EmailVerificationRequestedEvent(eventId, otpCode.getUserId(), changePasswordInfo.getNewEmail(), newOtpCode));
+        String code = otpCodeService.create(request.challengeId(), userId, OtpPurpose.CHANGE_EMAIL_NEW);
+        publishOtp(userId, info.getNewEmail(), code);
     }
 
     @Transactional
     public void resendOtpWithCurrentEmail(ResendCodeRequest request, String userId) {
-        var newOtpCode = otpCodeService.rotate(request.challengeId(), userId,
-                OtpPurpose.CHANGE_EMAIL_CURRENT);
-        var currentEmail = userCredentialService.getEmailByUserId(userId);
-        // Save outbox event
-        String eventId = UUID.randomUUID().toString();
-        outboxWriter.save(eventId, "AUTH", userId, "auth.email_verification_requested",
-                new EmailVerificationRequestedEvent(eventId, userId, currentEmail, newOtpCode));
+        var user = userCredentialService.getUserByUserIdForUpdate(userId);
+        requireActive(user.getStatus());
+        var info = changeEmailChallengeService.getValidEmailInfoForUpdate(
+                request.challengeId(), userId, ChangeEmailStatus.PENDING_CURRENT_EMAIL);
+        Instant now = Instant.now();
+        ensureCanResend(info.canResend(now, opaqueProperties.resendCooldownSeconds(),
+                opaqueProperties.resendWindowSeconds(), opaqueProperties.maxResends()));
+
+        String code = otpCodeService.rotate(request.challengeId(), userId, OtpPurpose.CHANGE_EMAIL_CURRENT);
+        info.recordResend(now, opaqueProperties.resendWindowSeconds());
+        publishOtp(userId, user.getEmail(), code);
     }
 
     @Transactional
-    public void confirmNewEmail(VerifyCodeRequest request) {
-        var otpCode = otpCodeService.getValidCode(request.challengeId(), request.code(),
-                OtpPurpose.CHANGE_EMAIL_NEW);
-        otpCode.markUsed();
-        var changePasswordInfo = changeEmailInfoService.getValidEmailInfo(
-                request.challengeId(), otpCode.getUserId(), ChangeEmailStatus.PENDING_NEW_EMAIL);
-        changePasswordInfo.setStatus(ChangeEmailStatus.COMPLETED);
-        // set new email
-        var user = userCredentialService.getUserByUserId(otpCode.getUserId());
-        user.setEmail(changePasswordInfo.getNewEmail());
-        // Save outbox event
+    public void confirmNewEmail(VerifyCodeRequest request, String userId) {
+        var user = userCredentialService.getUserByUserIdForUpdate(userId);
+        requireActive(user.getStatus());
+        var info = changeEmailChallengeService.getValidEmailInfoForUpdate(
+                request.challengeId(), userId, ChangeEmailStatus.PENDING_NEW_EMAIL);
+        if (userCredentialService.existsByEmail(info.getNewEmail())) {
+            throw new EmailAlreadyExistException(info.getNewEmail());
+        }
+        otpCodeService.consumeValidCode(request.challengeId(), userId, request.code(), OtpPurpose.CHANGE_EMAIL_NEW);
+
+        String oldEmail = user.getEmail();
+        userCredentialService.updateEmail(userId, info.getNewEmail());
+        info.setStatus(ChangeEmailStatus.COMPLETED);
+        otpCodeService.revokeAll(request.challengeId(), OtpPurpose.CHANGE_EMAIL_NEW);
         String eventId = UUID.randomUUID().toString();
-        outboxWriter.save(eventId, "AUTH", otpCode.getUserId(), "auth.email_changed",
-                new EmailChangedEvent(eventId,changePasswordInfo.getNewEmail())
-        );
+        outboxWriter.save(eventId, "AUTH", userId, "auth.email_changed",
+                new EmailChangedEvent(eventId, info.getNewEmail(), oldEmail));
     }
 
     @Transactional
     public void resendOtpWithNewEmail(ResendCodeRequest request, String userId) {
-        var newOtpCode = otpCodeService.rotate(request.challengeId(), userId,
-                OtpPurpose.CHANGE_EMAIL_NEW);
-        var changePasswordInfo = changeEmailInfoService.getValidEmailInfo(
+        var user = userCredentialService.getUserByUserIdForUpdate(userId);
+        requireActive(user.getStatus());
+        var info = changeEmailChallengeService.getValidEmailInfoForUpdate(
                 request.challengeId(), userId, ChangeEmailStatus.PENDING_NEW_EMAIL);
-        // Save outbox event
+        Instant now = Instant.now();
+        ensureCanResend(info.canResend(now, opaqueProperties.resendCooldownSeconds(),
+                opaqueProperties.resendWindowSeconds(), opaqueProperties.maxResends()));
+
+        String code = otpCodeService.rotate(request.challengeId(), userId, OtpPurpose.CHANGE_EMAIL_NEW);
+        info.recordResend(now, opaqueProperties.resendWindowSeconds());
+        publishOtp(userId, info.getNewEmail(), code);
+    }
+
+    private void publishOtp(String userId, String email, String code) {
         String eventId = UUID.randomUUID().toString();
         outboxWriter.save(eventId, "AUTH", userId, "auth.email_verification_requested",
-                new EmailVerificationRequestedEvent(eventId,userId,
-                        changePasswordInfo.getNewEmail(), newOtpCode)
-        );
+                new EmailVerificationRequestedEvent(eventId, userId, email, code));
+    }
+
+    private void ensureCanResend(boolean canResend) {
+        if (!canResend) {
+            throw new BusinessException(AuthErrorCode.VERIFICATION_RESEND_LIMITED,
+                    "Please wait before requesting another verification code");
+        }
+    }
+
+    private void requireActive(UserStatus status) {
+        if (status != UserStatus.ACTIVE) {
+            throw new IllegalArgumentException("Account is not eligible for this operation");
+        }
     }
 }

@@ -6,6 +6,9 @@ import com.ducquyet.ecommerce_platform.modules.auth.dto.request.VerifyCodeReques
 import com.ducquyet.ecommerce_platform.modules.auth.dto.response.ChallengeCodeResponse;
 import com.ducquyet.ecommerce_platform.modules.auth.model.UserPrincipal;
 import com.ducquyet.ecommerce_platform.modules.auth.service.implement.ChangePasswordService;
+import com.ducquyet.ecommerce_platform.modules.auth.service.implement.RefreshTokenCookieService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ChangePasswordController {
     private final ChangePasswordService changePasswordService;
+    private final RefreshTokenCookieService refreshTokenCookieService;
 
     @PostMapping("/change")
     ResponseEntity<ChallengeCodeResponse> change(@Valid @RequestBody ChangePasswordRequest request,
@@ -29,8 +33,12 @@ public class ChangePasswordController {
     }
 
     @PostMapping("/confirm")
-    ResponseEntity<ChallengeCodeResponse> confirm(@Valid @RequestBody VerifyCodeRequest verifyRequest) {
-        changePasswordService.confirm(verifyRequest);
+    ResponseEntity<ChallengeCodeResponse> confirm(@Valid @RequestBody VerifyCodeRequest verifyRequest,
+                                                   @AuthenticationPrincipal UserPrincipal userPrincipal,
+                                                   HttpServletRequest request,
+                                                   HttpServletResponse response) {
+        changePasswordService.confirm(verifyRequest, userPrincipal.getUserId());
+        refreshTokenCookieService.deleteRefreshToken(request, response);
         return ResponseEntity.noContent().build();
     }
 

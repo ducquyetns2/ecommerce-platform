@@ -1,6 +1,7 @@
 package com.ducquyet.ecommerce_platform.modules.auth.model;
 
 import lombok.*;
+import com.ducquyet.ecommerce_platform.modules.auth.enumeration.UserStatus;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -18,6 +19,8 @@ public class UserPrincipal implements UserDetails {
     private String userId;
     private String email;
     private String password;
+    private UserStatus status;
+    private long authVersion;
     @Setter
     private Set<String> roles;
 

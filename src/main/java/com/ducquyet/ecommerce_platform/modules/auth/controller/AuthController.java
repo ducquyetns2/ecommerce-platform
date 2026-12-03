@@ -51,12 +51,10 @@ public class AuthController {
 
     @PostMapping("/logout")
     ResponseEntity<Void> logout(
-            @AuthenticationPrincipal UserPrincipal principal,
             @CookieValue(name = REFRESH_TOKEN, required = false) String refreshToken,
             HttpServletRequest request, HttpServletResponse response
     ) {
-        String userId = principal != null ? principal.getUserId() : null;
-        authService.Logout(userId, refreshToken);
+        authService.logout(refreshToken);
         refreshTokenCookieService.deleteRefreshToken(request, response);
         return ResponseEntity.noContent().build();
     }
@@ -69,7 +67,7 @@ public class AuthController {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        authService.LogoutAll(principal.getUserId());
+        authService.logoutAll(principal.getUserId());
         refreshTokenCookieService.deleteRefreshToken(request, response);
         return ResponseEntity.noContent().build();
     }

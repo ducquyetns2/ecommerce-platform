@@ -36,8 +36,8 @@ public class OutboxService {
         repository.recoverExpiredEvents();
     }
     @Transactional
-    public void deletePublishedEvents(int batchSize,int retentionDays) {
-        repository.deletePublishedEvents(batchSize,retentionDays);
+    public int deletePublishedEvents(int batchSize,int retentionDays) {
+        return repository.deletePublishedEvents(batchSize,retentionDays);
     }
 
     @Transactional

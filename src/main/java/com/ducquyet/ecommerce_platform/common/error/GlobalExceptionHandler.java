@@ -18,14 +18,12 @@ import java.util.List;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
-@Slf4j
 @Order
 public class GlobalExceptionHandler {
     private final ProblemDetailFactory problemDetailFactory;
 
     @ExceptionHandler(BusinessException.class)
     public ProblemDetail handleBusinessException(BusinessException ex, HttpServletRequest request) {
-        log.error(ex.getMessage(), ex);
         return problemDetailFactory.create(ex.getErrorCode(), ex.getMessage(), request.getRequestURI());
     }
 
@@ -35,7 +33,6 @@ public class GlobalExceptionHandler {
         List<String> errors = ex.getFieldErrors().stream()
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .toList();
-        log.error(ex.getMessage(), errors);
         return problemDetailFactory.create(CommonErrorCode.VALIDATION_ERROR, ex.getMessage(), request.getRequestURI(), errors);
 
     }
@@ -43,19 +40,16 @@ public class GlobalExceptionHandler {
     // exception validate for @PathVariable, @RequestParam
     @ExceptionHandler(ConstraintViolationException.class)
     public ProblemDetail handleConstraintViolationException(ConstraintViolationException ex, HttpServletRequest request) {
-        log.error(ex.getMessage(), ex);
         return problemDetailFactory.create(CommonErrorCode.VALIDATION_ERROR, ex.getMessage(), request.getRequestURI());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgumentException(IllegalArgumentException ex, HttpServletRequest request) {
-        log.error(ex.getMessage(), ex);
         return problemDetailFactory.create(CommonErrorCode.ILLEGAL_ARGUMENT, ex.getMessage(), request.getRequestURI());
 
     }
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleException(Exception ex, HttpServletRequest request) {
-        log.error(ex.getMessage(), ex);
         return problemDetailFactory.create(CommonErrorCode.INTERNAL_SERVER_ERROR, "Internal server error", request.getRequestURI());
     }
 }

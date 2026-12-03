@@ -8,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import java.time.Instant;
 
 @Entity
+@Table(name="refresh_tokens")
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder

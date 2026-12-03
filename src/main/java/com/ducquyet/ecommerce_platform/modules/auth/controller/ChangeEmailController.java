@@ -29,8 +29,9 @@ public class ChangeEmailController {
     }
 
     @PostMapping("/confirm/current-email")
-    ResponseEntity<ChallengeCodeResponse> confirmCurrentEmail(@Valid @RequestBody VerifyCodeRequest request) {
-        changeEmailService.confirmCurrentEmail(request);
+    ResponseEntity<ChallengeCodeResponse> confirmCurrentEmail(@Valid @RequestBody VerifyCodeRequest request,
+                                                               @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        changeEmailService.confirmCurrentEmail(request, userPrincipal.getUserId());
         return ResponseEntity.accepted().build();
     }
 
@@ -42,8 +43,9 @@ public class ChangeEmailController {
     }
 
     @PostMapping("/confirm/new-email")
-    ResponseEntity<ChallengeCodeResponse> confirmNewEmail(@Valid @RequestBody VerifyCodeRequest request) {
-        changeEmailService.confirmNewEmail(request);
+    ResponseEntity<ChallengeCodeResponse> confirmNewEmail(@Valid @RequestBody VerifyCodeRequest request,
+                                                          @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        changeEmailService.confirmNewEmail(request, userPrincipal.getUserId());
         return ResponseEntity.noContent().build();
     }
 

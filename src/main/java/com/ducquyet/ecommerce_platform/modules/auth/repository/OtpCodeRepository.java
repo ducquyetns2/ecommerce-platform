@@ -6,18 +6,25 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.time.Instant;
 
 @Repository
 public interface OtpCodeRepository extends JpaRepository<OtpCode, Long> {
     @Query("""
-                    SELECT o FROM OtpCode o
-                    WHERE o.challengeId = :challengeId AND o.hashCode = :hashCode
-                    AND o.purpose = :purpose
+            UPDATE OtpCode o
+            SET o.used = true
+            WHERE o.challengeId = :challengeId
+            AND o.userId = :userId
+            AND o.hashCode = :hashCode
+            AND o.purpose = :purpose
+            AND o.used = false
+            AND o.revoked = false
+            AND o.expiresAt >= :now
             """)
-    Optional<OtpCode> searchOtpCode(String challengeId, String hashCode, OtpPurpose purpose);
-    Optional<OtpCode> findFirstByChallengeIdAndPurpose(String challengeId, OtpPurpose purpose);
+    @Modifying(flushAutomatically = true)
+    int consumeValidCode(String challengeId, String userId, String hashCode, OtpPurpose purpose, Instant now);
 
     @Query("""
                 UPDATE OtpCode o
@@ -25,6 +32,21 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, Long> {
                 WHERE o.challengeId = :challengeId
                 AND o.purpose =:purpose
             """)
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     void revokeAllCode(String challengeId, OtpPurpose purpose);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            WITH expired AS (
+                SELECT id FROM otp_codes
+                WHERE expires_at <= :cutoff
+                ORDER BY expires_at
+                LIMIT :batchSize
+                FOR UPDATE SKIP LOCKED
+            )
+            DELETE FROM otp_codes o
+            USING expired e
+            WHERE o.id = e.id
+            """, nativeQuery = true)
+    int deleteExpiredBatch(Instant cutoff, int batchSize);
 }

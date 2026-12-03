@@ -11,6 +11,7 @@ import lombok.experimental.FieldDefaults;
 import java.time.Instant;
 
 @Entity
+@Table(name="otp_codes")
 @Getter
 @Builder
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
@@ -32,8 +33,4 @@ public class OtpCode extends AuditableEntity {
     Instant expiresAt;
     boolean used;
     boolean revoked;
-
-    public void markUsed() {
-        this.used = true;
-    }
 }

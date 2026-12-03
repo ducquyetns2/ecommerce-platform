@@ -2,9 +2,9 @@ package com.ducquyet.ecommerce_platform.modules.auth.service.implement;
 
 import com.ducquyet.ecommerce_platform.modules.auth.dto.request.RegisterUserRequest;
 import com.ducquyet.ecommerce_platform.modules.user.service.UserProfileProvider;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 

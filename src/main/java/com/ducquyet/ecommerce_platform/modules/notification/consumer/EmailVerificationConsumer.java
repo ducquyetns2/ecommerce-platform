@@ -2,23 +2,20 @@ package com.ducquyet.ecommerce_platform.modules.notification.consumer;
 
 import com.ducquyet.ecommerce_platform.event_contract.auth.EmailVerificationRequestedEvent;
 import com.ducquyet.ecommerce_platform.infrustructure.outbox.service.ProcessedEventService;
-import jakarta.transaction.Transactional;
+import com.ducquyet.ecommerce_platform.modules.notification.EmailNotificationSender;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
 public class EmailVerificationConsumer {
     private final ProcessedEventService processedEventService;
-    private final JavaMailSender mailSender;
+    private final EmailNotificationSender emailSender;
     private final ObjectMapper objectMapper;
-    @Value("${app.notifications.from}")
-    private String sender;
 
     @KafkaListener(
             topics = "auth.email_verification_requested",
@@ -34,15 +31,9 @@ public class EmailVerificationConsumer {
         if(!shouldProcess) {
             return;
         }
-        try {
-            var message = new SimpleMailMessage();
-            message.setFrom(sender);
-            message.setTo(event.email());
-            message.setSubject("Verify your email address");
-            message.setText("Your email verification code is: " + event.code());
-            mailSender.send(message);
-        } catch (Exception exception) {
-            throw new IllegalStateException("Could not deliver email verification notification", exception);
-        }
+        emailSender.send(event.email(), "Xác thực địa chỉ email", "auth/verify-email", Map.of(
+                "code", event.code(),
+                "textContent", "Mã xác thực email của bạn là: " + event.code()
+        ));
     }
 }

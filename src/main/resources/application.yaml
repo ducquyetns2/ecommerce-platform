@@ -77,7 +77,7 @@ spring:
     open-in-view: false
     show-sql: false
     hibernate:
-      ddl-auto: create
+      ddl-auto: create-drop
 #  flyway:
 #    enabled: true
 #    locations: classpath:db/migration
@@ -100,12 +100,18 @@ client:
   host: ${CLIENT_HOST}
 jwt:
   secret-key: ${JWT_SECRET_KEY}
-  issuer: my-app
+  issuer: ${JWT_ISSUER}
   access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
-opaque:
   refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
   additional-validity-days: ${JWT_ADDITIONAL_VALIDITY_MILLIS}
-  otp-expiration: ${OTP_EXPIRATION}
+opaque:
+  otp-expiration-minutes: ${OTP_EXPIRATION}
+  challenge-ttl-hours: ${OTP_TTL_HOURS}
+  resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS}
+  resend-window-seconds: ${OTP_RESEND_WINDOW_SECONDS}
+  max-resends: ${OTP_MAX_RESENDS}
+  credential-challenge-ttl-minutes: ${CREDENTIAL_CHALLENGE_TTL_MINUTES}
+  reset-token-ttl-minutes: ${RESET_TOKEN_TTL_MINUTES}
 file:
   upload:
     storage:

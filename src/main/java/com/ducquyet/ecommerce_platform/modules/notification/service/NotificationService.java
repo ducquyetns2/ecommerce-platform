@@ -3,10 +3,10 @@ package com.ducquyet.ecommerce_platform.modules.notification.service;
 import com.ducquyet.ecommerce_platform.modules.notification.entity.Notification;
 import com.ducquyet.ecommerce_platform.modules.notification.enumeration.NotificationType;
 import com.ducquyet.ecommerce_platform.modules.notification.repository.NotificationRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
