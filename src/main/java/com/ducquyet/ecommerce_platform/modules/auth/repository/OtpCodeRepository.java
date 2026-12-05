@@ -5,6 +5,7 @@ import com.ducquyet.ecommerce_platform.modules.auth.enumeration.OtpPurpose;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,9 @@ import java.time.Instant;
 
 @Repository
 public interface OtpCodeRepository extends JpaRepository<OtpCode, Long> {
+    @Modifying
+    @Query("delete from OtpCode o where o.userId = :userId")
+    int deleteAllByUserId(@Param("userId") String userId);
     @Query("""
             UPDATE OtpCode o
             SET o.used = true

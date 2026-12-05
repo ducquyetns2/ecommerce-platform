@@ -22,8 +22,8 @@ public class UserDetailServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         var userCredential = userCredentialService.getUserByEmail(username);
         var userPrincipal = userMapper.toUserPrincipal(userCredential);
-        Set<String> roles = roleService.getRoleNames(userPrincipal.getUserId());
-        userPrincipal.setRoles(roles);
+        Set<String> authorities = roleService.getAuthorities(userPrincipal.getUserId());
+        userPrincipal.setRoles(authorities);
         return userPrincipal;
     }
 }

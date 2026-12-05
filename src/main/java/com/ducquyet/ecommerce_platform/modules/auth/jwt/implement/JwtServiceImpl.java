@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class JwtServiceImpl implements JwtService {
     private final TokenProperties tokenProperties;
     private final SecretKey secretKey;
-    private final static String ROLES = "roles";
+    private final static String AUTHORITIES = "authorities";
     private final static String AUTH_VERSION = "auth_version";
 
     @Override
@@ -35,7 +35,7 @@ public class JwtServiceImpl implements JwtService {
                 .issuer(tokenProperties.issuer())
                 .issuedAt(Date.from(Instant.now()))
                 .expiration(expiration)
-                .claim(ROLES, roles)
+                .claim(AUTHORITIES, roles)
                 .claim(AUTH_VERSION, authVersion)
                 .signWith(secretKey)
                 .compact();
@@ -52,8 +52,8 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public Set<String> extractRoles(Claims claims) {
-        Object roles = claims.get(ROLES);
+    public Set<String> extractAuthorities(Claims claims) {
+        Object roles = claims.get(AUTHORITIES);
         if (!(roles instanceof Collection<?> collection)) {
             return Set.of();
         }

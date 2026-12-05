@@ -12,7 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -56,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
                 var userPrincipal = UserPrincipal.builder()
                         .userId(userId)
-                        .roles(jwtService.extractRoles(claims))
+                        .roles(jwtService.extractAuthorities(claims))
                         .authVersion(authState.authVersion())
                         .build();
                 var authentication = new UsernamePasswordAuthenticationToken(

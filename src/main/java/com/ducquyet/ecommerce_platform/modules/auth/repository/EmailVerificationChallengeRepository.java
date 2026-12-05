@@ -11,12 +11,19 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 import java.time.Instant;
+import com.ducquyet.ecommerce_platform.modules.auth.enumeration.VerificationChallengeStatus;
 
 @Repository
 public interface EmailVerificationChallengeRepository extends JpaRepository<EmailVerificationChallenge, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from EmailVerificationChallenge c where c.challengeId = :challengeId")
     Optional<EmailVerificationChallenge> findByChallengeIdForUpdate(@Param("challengeId") String challengeId);
+
+    Optional<EmailVerificationChallenge> findFirstByUserIdAndStatusOrderByCreatedAtDesc(String userId, VerificationChallengeStatus status);
+
+    @Modifying
+    @Query("delete from EmailVerificationChallenge c where c.userId = :userId")
+    int deleteAllByUserId(@Param("userId") String userId);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

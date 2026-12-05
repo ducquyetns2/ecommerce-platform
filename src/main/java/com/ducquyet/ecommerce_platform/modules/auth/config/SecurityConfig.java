@@ -31,7 +31,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers(HttpMethod.POST,
+                        request.requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
+                                .requestMatchers(HttpMethod.POST,
                                         "/auth/login",
                                         "/auth/register",
                                         "/auth/refresh",

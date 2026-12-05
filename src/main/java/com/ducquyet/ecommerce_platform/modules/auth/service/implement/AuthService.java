@@ -72,7 +72,7 @@ public class AuthService {
                 createdAt.plus(opaqueProperties.challengeTtlHours(), ChronoUnit.HOURS)
         ));
         // assign role
-        roleService.assignRole(userId, RoleType.USER);
+        roleService.assignDefaultRole(userId, RoleType.USER);
         String code = otpCodeService.create(challengeId, userId, OtpPurpose.VERIFY_EMAIL);
         // Save outbox event
         String eventId= UUID.randomUUID().toString();
@@ -92,8 +92,8 @@ public class AuthService {
             refreshTokenService.revokeAllTokenInNewTransaction(refreshToken.getUserId());
             throw new TokenNotValidException("Token is not valid");
         }
-        Set<String> roleNames = roleService.getRoleNames(refreshToken.getUserId());
-        var newAccessToken = jwtService.generateToken(refreshToken.getUserId(), roleNames, authState.authVersion());
+        Set<String> authorities = roleService.getAuthorities(refreshToken.getUserId());
+        var newAccessToken = jwtService.generateToken(refreshToken.getUserId(), authorities, authState.authVersion());
         var newRefreshToken = refreshTokenService.rotate(refreshToken);
         return new TokenPair(newAccessToken, newRefreshToken);
     }

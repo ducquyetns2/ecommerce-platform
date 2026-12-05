@@ -75,6 +75,6 @@ public class RefreshTokenService {
     @Transactional
     public int deleteExpiredOrRevokedBatch(int batchSize,int retentionDays) {
         Instant cutoff = Instant.now().minus(retentionDays, ChronoUnit.DAYS);
-        return refreshTokenRepository.deleteExpiredOrRevokedBatch(batchSize,retentionDays,cutoff);
+        return refreshTokenRepository.deleteExpiredOrRevokedBatch(batchSize,cutoff);
     }
 }

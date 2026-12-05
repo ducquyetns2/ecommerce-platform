@@ -43,7 +43,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
         WITH expired AS (
             SELECT id
             FROM refresh_tokens
-            WHERE expiry_date <= :cutoff OR revoked = true
+            WHERE expires_at <= :cutoff OR revoked = true
             LIMIT :batchSize
             FOR UPDATE SKIP LOCKED
         )
@@ -51,5 +51,5 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
         USING expired
         WHERE refresh_tokens.id = expired.id
         """, nativeQuery = true)
-    int deleteExpiredOrRevokedBatch(int batchSize,int retentionDays,Instant cutoff);
+    int deleteExpiredOrRevokedBatch(int batchSize,Instant cutoff);
 }

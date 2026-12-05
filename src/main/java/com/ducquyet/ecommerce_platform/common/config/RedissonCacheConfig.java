@@ -30,6 +30,7 @@ public class RedissonCacheConfig {
         cacheConfigs.put("auth", defaultConfig.entryTtl(Duration.ofMinutes(10)));
         cacheConfigs.put("users", defaultConfig.entryTtl(Duration.ofMinutes(10)));
         cacheConfigs.put("roles", defaultConfig.entryTtl(Duration.ofMinutes(10)));
+        cacheConfigs.put("authorities", defaultConfig.entryTtl(Duration.ofMinutes(10)));
         cacheConfigs.put("orders", defaultConfig.entryTtl(Duration.ofMinutes(15)));
         cacheConfigs.put("products", defaultConfig.entryTtl(Duration.ofMinutes(30)));
 
